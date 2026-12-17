@@ -1,6 +1,6 @@
-# SSD Build Guard - installer untuk Antigravity (Windows PowerShell 5.1+)
-# Pemakaian:  powershell -ExecutionPolicy Bypass -File .\install.ps1
-#        atau powershell -ExecutionPolicy Bypass -File .\install.ps1 -HddDrive D
+# SSD Build Guard - Antigravity installer (Windows PowerShell 5.1+)
+# Usage:  powershell -ExecutionPolicy Bypass -File .\install.ps1
+#    or:  powershell -ExecutionPolicy Bypass -File .\install.ps1 -HddDrive D
 
 param(
     [string]$HddDrive,
@@ -15,10 +15,10 @@ $rulesDir = Join-Path $pluginDir 'rules'
 $sysDrive = $env:SystemDrive.TrimEnd(':')
 
 Write-Host ''
-Write-Host '=== SSD Build Guard installer ===' -ForegroundColor Cyan
+Write-Host '=== SSD Build Guard Installer ===' -ForegroundColor Cyan
 Write-Host ''
 
-# Tampilkan drive yang tersedia, plus jenis media kalau bisa dideteksi
+# List available drives and media type when detectable
 $media = @{}
 try {
     Get-Partition -ErrorAction Stop | Where-Object DriveLetter | ForEach-Object {
@@ -27,7 +27,7 @@ try {
     }
 } catch { }
 
-Write-Host 'Drive yang terdeteksi:'
+Write-Host 'Detected drives:'
 Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null -and $_.Name.Length -eq 1 } | ForEach-Object {
     $free = [math]::Round($_.Free / 1GB, 1)
     $type = if ($media[$_.Name]) { $media[$_.Name] } else { '?' }
@@ -36,26 +36,26 @@ Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null -and $_.Na
 Write-Host ''
 
 if (-not $HddDrive) {
-    $HddDrive = Read-Host 'Huruf drive HDD untuk cache build (misal D)'
+    $HddDrive = Read-Host 'Enter HDD drive letter for build caches (e.g. D)'
 }
 $HddDrive = $HddDrive.Trim().TrimEnd(':', '\').ToUpper()
 
-if ($HddDrive -notmatch '^[A-Z]$') { throw "Huruf drive tidak valid: '$HddDrive'" }
-if ($HddDrive -eq $sysDrive) { throw "Drive $HddDrive`: adalah drive sistem. Pilih drive HDD lain." }
-if (-not (Test-Path "$HddDrive`:\")) { throw "Drive $HddDrive`: tidak ditemukan." }
+if ($HddDrive -notmatch '^[A-Z]$') { throw "Invalid drive letter: '$HddDrive'" }
+if ($HddDrive -eq $sysDrive) { throw "Drive $HddDrive`: is the system drive. Choose a different HDD drive." }
+if (-not (Test-Path "$HddDrive`:\")) { throw "Drive $HddDrive`: not found." }
 
-# Cek drive bisa ditulisi
+# Verify write access
 $probe = "$HddDrive`:\BuildCache\.write-test"
 New-Item -ItemType Directory -Force -Path "$HddDrive`:\BuildCache" | Out-Null
 [IO.File]::WriteAllText($probe, 'ok')
 Remove-Item $probe -Force
 New-Item -ItemType Directory -Force -Path "$HddDrive`:\Rust\target-cache" | Out-Null
 
-# Backup kalau sudah pernah terpasang
+# Back up any existing installation
 if (Test-Path $pluginDir) {
     $bak = "$pluginDir.bak-" + (Get-Date -Format 'yyyyMMdd-HHmmss')
     Copy-Item $pluginDir $bak -Recurse
-    Write-Host "Versi lama di-backup ke: $bak" -ForegroundColor Yellow
+    Write-Host "Backed up previous version to: $bak" -ForegroundColor Yellow
 }
 New-Item -ItemType Directory -Force -Path $rulesDir | Out-Null
 
@@ -66,9 +66,9 @@ $pluginJson = @'
   "version": "1.0.0",
   "description": "Global rule: the agent must ask before builds or installs over {{MB}} MB and offer to redirect caches to the HDD ({{HDD}}:).",
   "suggestedPrompts": [
-    "Cek ruang SSD dan ukuran cache build proyek ini",
-    "Siapkan proyek ini memakai Opsi A (HDD {{HDD}}:)",
-    "Bersihkan cache build tanpa menghapus source code atau hasil rilis"
+    "Check SSD free space and current project build cache sizes",
+    "Configure this project to use Option A (HDD {{HDD}}:)",
+    "Clean intermediate build caches without deleting source code or release artifacts"
   ]
 }
 '@
@@ -123,13 +123,13 @@ function Fill([string]$t) {
 [IO.File]::WriteAllText((Join-Path $rulesDir 'AGENTS.md'), (Fill $agentsMd), $utf8)
 
 Write-Host ''
-Write-Host "Terpasang di: $pluginDir" -ForegroundColor Green
-Write-Host "  HDD cache : $HddDrive`:\BuildCache  dan  $HddDrive`:\Rust\target-cache"
-Write-Host "  Ambang    : $ThresholdMB MB  /  free SSD minimal $MinFreeGB GB"
+Write-Host "Installed to: $pluginDir" -ForegroundColor Green
+Write-Host "  HDD caches: $HddDrive`:\BuildCache  and  $HddDrive`:\Rust\target-cache"
+Write-Host "  Thresholds: $ThresholdMB MB  /  min SSD free space $MinFreeGB GB"
 Write-Host ''
 
-# Opsional: pindahkan cache global (berlaku permanen untuk user ini)
-$ans = Read-Host 'Pindahkan juga cache global cargo/npm/pip/gradle ke HDD sekarang? (y/N)'
+# Optional: redirect global user-level build caches to the HDD
+$ans = Read-Host 'Also redirect global cargo/npm/pip/uv/gradle caches to the HDD now? (y/N)'
 if ($ans -match '^[yY]') {
     $vars = [ordered]@{
         'CARGO_TARGET_DIR' = "$HddDrive`:\Rust\target-cache"
@@ -140,17 +140,17 @@ if ($ans -match '^[yY]') {
     }
     foreach ($k in $vars.Keys) {
         $old = [Environment]::GetEnvironmentVariable($k, 'User')
-        if ($old) { Write-Host "  $k sudah diset ($old), dilewati." -ForegroundColor Yellow; continue }
+        if ($old) { Write-Host "  $k already set ($old), skipped." -ForegroundColor Yellow; continue }
         New-Item -ItemType Directory -Force -Path $vars[$k] | Out-Null
         [Environment]::SetEnvironmentVariable($k, $vars[$k], 'User')
         Write-Host "  $k = $($vars[$k])"
     }
-    Write-Host '  Catatan: cache lama di SSD tidak dipindah/dihapus otomatis.' -ForegroundColor Yellow
+    Write-Host '  Note: existing caches on the SSD are not moved or deleted automatically.' -ForegroundColor Yellow
 }
 
 Write-Host ''
-Write-Host 'Langkah terakhir:' -ForegroundColor Cyan
+Write-Host 'Next steps:' -ForegroundColor Cyan
 Write-Host '  1. Restart Antigravity.'
-Write-Host '  2. Buka Customizations / Plugins, pastikan "SSD Build Guard" aktif.'
-Write-Host '  3. Tes: tanya agent "jelaskan SSD guard yang aktif di host ini".'
+Write-Host '  2. Open Customizations / Plugins and verify "SSD Build Guard" is enabled.'
+Write-Host '  3. Test by asking your agent: "Explain the active SSD guard policy on this host".'
 Write-Host ''

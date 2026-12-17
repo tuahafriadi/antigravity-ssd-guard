@@ -1,38 +1,41 @@
-# SSD Build Guard untuk Antigravity
+# SSD Build Guard for Antigravity
 
-Rule global yang membuat agent Antigravity **bertanya dulu** sebelum build atau install di atas 500 MB,
-lalu menawarkan agar cache dan artefaknya diarahkan ke HDD. Tujuannya menghemat umur tulis (TBW) dan ruang SSD.
+**English** | [Bahasa Indonesia](README.id.md)
 
-Ini bukan "brain", melainkan **plugin lokal berisi rule** di `%USERPROFILE%\.gemini\config\plugins\ssd-build-guard\`.
+A global Antigravity rule that makes the agent **ask before running builds or installs over 500 MB** and offer to redirect build caches and intermediate artifacts to a secondary HDD. This helps reduce SSD write wear (TBW) and keep system drive space healthy.
 
-## Cara pasang (pilih salah satu)
+> Note: This is a **local rule plugin** installed under `%USERPROFILE%\.gemini\config\plugins\ssd-build-guard\`, not a conversation `brain` artifact.
 
-### A. Installer (paling cepat)
-1. Download `install.ps1`.
-2. Buka PowerShell di folder tersebut, lalu jalankan:
+## Installation (choose one)
+
+### Option A: Automated PowerShell installer
+1. Download [`install.ps1`](install.ps1).
+2. Open PowerShell in the download folder and run:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1
    ```
-3. Masukkan huruf drive HDD (misal `D`). Pilihan untuk memindahkan cache global cargo/npm/pip/gradle bersifat opsional.
-4. Restart Antigravity, lalu pastikan **SSD Build Guard** aktif di Customizations / Plugins.
+3. Enter your HDD drive letter (e.g. `D`). Optionally move global caches (`cargo`, `npm`, `pip`, `uv`, `gradle`) to the HDD.
+4. Restart Antigravity and make sure **SSD Build Guard** is enabled under **Customizations / Plugins**.
 
-Opsi lanjutan: `.\install.ps1 -HddDrive D -ThresholdMB 1000 -MinFreeGB 30`
+Optional parameters:
+```powershell
+.\install.ps1 -HddDrive D -ThresholdMB 1000 -MinFreeGB 30
+```
 
-### B. Lewat agent
-1. Download `INSTALL-WITH-AGENT.md`.
-2. Di chat Antigravity, ketik: *"Baca file INSTALL-WITH-AGENT.md ini dan pasang SSD Build Guard sesuai instruksinya."*
-3. Jawab pertanyaan agent soal drive HDD, lalu restart Antigravity.
+### Option B: Install via Antigravity agent (no script execution)
+1. Download [`INSTALL-WITH-AGENT.md`](INSTALL-WITH-AGENT.md).
+2. In an Antigravity chat, send:
+   > *"Read `INSTALL-WITH-AGENT.md` and install SSD Build Guard following its instructions."*
+3. Answer the agent's prompt about your HDD drive letter, then restart Antigravity.
 
-## Cara menguji
-Tanya agent: *"jelaskan SSD guard yang aktif di host ini"*, atau minta dia `npm install` di proyek besar.
-Agent seharusnya berhenti dan menawarkan Opsi A (HDD) atau Opsi B (SSD).
+## Verify installation
+Ask your agent: *"Explain the active SSD guard policy on this host"*, or start a large `npm install` / `cargo build`. The agent should pause and offer **Option A (HDD)** vs **Option B (SSD)**.
 
 ## Uninstall
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
-Cache di HDD dan env var tidak ikut dihapus.
+This removes the plugin folder only. Existing HDD caches and user environment variables are left untouched.
 
-## Kustomisasi
-Edit `rules\AGENTS.md` untuk mengubah ambang batas atau menambah proyek di bagian
-**Pre-Approved SSD Projects** (proyek yang boleh build di SSD tanpa ditanya).
+## Customization
+Edit `%USERPROFILE%\.gemini\config\plugins\ssd-build-guard\rules\AGENTS.md` to adjust thresholds or add project paths under **Pre-Approved SSD Projects** (projects allowed to build on SSD without prompting).

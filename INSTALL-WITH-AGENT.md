@@ -1,12 +1,14 @@
-# SSD Build Guard: pasang lewat agent Antigravity
+# SSD Build Guard: Install via Antigravity Agent
 
-Cara pakai: download file ini, lalu di chat Antigravity ketik:
+**English** | [Bahasa Indonesia](INSTALL-WITH-AGENT.id.md)
 
-> Baca file `INSTALL-WITH-AGENT.md` ini dan pasang SSD Build Guard sesuai instruksinya.
+Usage: download this file, then send the following prompt in an Antigravity chat:
+
+> Read `INSTALL-WITH-AGENT.md` and install SSD Build Guard following its instructions.
 
 ---
 
-## Instruksi untuk agent
+## Instructions for the agent
 
 You are installing a global rule plugin called **SSD Build Guard** on this Windows host.
 Follow these steps exactly. Do not skip the confirmation step.
@@ -35,9 +37,9 @@ Follow these steps exactly. Do not skip the confirmation step.
   "version": "1.0.0",
   "description": "Global rule: the agent must ask before builds or installs over {{MB}} MB and offer to redirect caches to the HDD ({{HDD}}:).",
   "suggestedPrompts": [
-    "Cek ruang SSD dan ukuran cache build proyek ini",
-    "Siapkan proyek ini memakai Opsi A (HDD {{HDD}}:)",
-    "Bersihkan cache build tanpa menghapus source code atau hasil rilis"
+    "Check SSD free space and current project build cache sizes",
+    "Configure this project to use Option A (HDD {{HDD}}:)",
+    "Clean intermediate build caches without deleting source code or release artifacts"
   ]
 }
 ```
